@@ -12,7 +12,7 @@
 
 	const disponibilidade = props.disponivel ? "DISPONÍVEL" : "INDISPONÍVEL"
 
-	const { data } = supabase.storage.from('produtos').getPublicUrl(props.imagem)
+	const { data } = supabase.storage.from('images').getPublicUrl(props.imagem)
 	const urlImagem = data.publicUrl
 	console.log(urlImagem)
 </script>
@@ -35,6 +35,10 @@
 .produto {
 	background-color: #f0f0f0;
     width: 100%;
+	max-width: 300px;
+	min-width: 0;
+	box-sizing: border-box;
+	overflow: hidden;
     text-align: center;
 	padding: 3px;
 	
@@ -47,38 +51,63 @@
     display: block;
     width: 100%;
     aspect-ratio: 1 / 1;
+	height: auto;
     object-fit: cover;
 	border-radius: 5%;
 }
 
-.info {
-	display: grid;
-	place-items: center;
-	padding: 2px;
-	border-top: 2px dashed black;
+.produto h3 {
+	font-size: clamp(16px, 2vw, 22px);
+	overflow-wrap: anywhere;
 }
 
 .descricao {
-	font-size: 13px;
+	font-size: clamp(11px, 1.5vw, 13px);
 	color: #3d3d3d;
+	overflow-wrap: anywhere;
 }
 
 .preco {
 	font-weight: bold;
-	font-size: 20px;
+	font-size: clamp(14px, 2vw, 20px);
 }
 
-.disponibilidade {
-	padding: 10px;
+.info {
 	display: flex;
-	background-color: #9ef7c8;
+	flex-direction: column;
+	align-items: stretch;
+	width: 100%;
+	box-sizing: border-box;
+
+	padding: 2px;
+	border-top: 2px dashed black;
+
 }
+
+
+.disponibilidade {
+    display: flex;
+	align-self: center;
+	width: fit-content;
+
+	padding: 6px 16px;
+
+	margin-bottom: 8px;
+	border-radius: 999px;
+
+	box-sizing: border-box;	
+    justify-content: center;
+    background-color: #9ef7c8;
+}
+
 .disponibilidade p {
-	margin: 0 0;
-	font-size: 12px;
+    font-size: 12px;
+	font-weight: bold;
+    color: #000;
 }
+
 .indisponivel {
-	background-color: #f7979d;
+	background-color: #f7a09e;
 }
 
 </style>
