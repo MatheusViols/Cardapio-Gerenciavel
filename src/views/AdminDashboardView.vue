@@ -1,8 +1,232 @@
 <script setup>
+	import { useDashboard } from '../composables/useDashboard.js'
+	const {
+		produtos,
+		promocoes,
+		carregando,
+		erro,
+		totalProdutos,
+		produtosIndisponiveis,
+		promocoesAtivas,
+		promocoesEncerrandoHoje,
+		carregarDados
+	} = useDashboard()
 </script>
 
 <template>
+    <main class="dashboard">
+
+        <!-- Cabeçalho -->
+        <header class="dashboard-header">
+            <div>
+                <span class="subtitulo">PAINEL ADMINISTRATIVO</span>
+                <h1>Visão geral</h1>
+                <p>Acompanhe o estado atual do seu cardápio.</p>
+            </div>
+        </header>
+
+        <!-- Carregamento -->
+        <p v-if="carregando" class="mensagem">
+            Carregando indicadores...
+        </p>
+
+        <!-- Erro -->
+        <p v-else-if="erro" class="mensagem erro">
+            {{ erro }}
+        </p>
+
+		 <!-- Indicadores -->
+        <section v-else class="indicadores">
+
+            <article class="indicador">
+                <div class="indicador-topo">
+                    <span>Produtos cadastrados</span>
+                    <div class="icone">P</div>
+                </div>
+
+                <strong>{{ totalProdutos }}</strong>
+                <p>Total de produtos no cardápio</p>
+            </article>
+
+            <article class="indicador">
+                <div class="indicador-topo">
+                    <span>Promoções ativas</span>
+                    <div class="icone">%</div>
+                </div>
+
+                <strong>{{ promocoesAtivas }}</strong>
+                <p>Promoções disponíveis atualmente</p>
+			</article>
+
+			<article class="indicador">
+                <div class="indicador-topo">
+                    <span>Produtos indisponíveis</span>
+                    <div class="icone">!</div>
+                </div>
+
+                <strong>{{ produtosIndisponiveis }}</strong>
+                <p>Produtos fora de disponibilidade</p>
+            </article>
+
+            <article class="indicador">
+                <div class="indicador-topo">
+                    <span>Encerrando hoje</span>
+                    <div class="icone">⏱</div>
+                </div>
+
+                <strong>{{ promocoesEncerrandoHoje }}</strong>
+                <p>Promoções que terminam hoje</p>
+            </article>
+		</section>
+	</main>
 </template>
 
 <style scoped>
+.dashboard {
+    width: 100%;
+    max-width: 1200px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 40px 30px;
+    color: #352a28;
+}
+
+/* Cabeçalho */
+
+.dashboard-header {
+    margin-bottom: 35px;
+}
+
+.dashboard-header div {
+	display: flex;
+	flex-direction: column;
+	place-items: center;
+}
+
+.subtitulo {
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #8b2635;
+}
+
+.dashboard-header h1 {
+    font-size: clamp(28px, 4vw, 38px);
+    margin: 8px 0;
+}
+
+.dashboard-header p {
+    color: #817573;
+    font-size: 15px;
+    margin: 0;
+}
+
+/* Indicadores */
+
+.indicadores {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 230px), 1fr)
+    );
+    gap: 20px;
+}
+
+/* Cartões */
+
+.indicador {
+    background-color: #fff;
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid #eee7e4;
+    box-shadow: 0 4px 12px #00000008;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.indicador:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 18px #00000012;
+}
+
+.indicador-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.indicador-topo span {
+    font-size: 14px;
+    color: #746966;
+    font-weight: 500;
+}
+
+/* Ícones */
+
+.icone {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 10px;
+    background-color: #f7e9e9;
+    color: #8b2635;
+
+    font-size: 16px;
+    font-weight: bold;
+}
+
+/* Valores */
+
+.indicador strong {
+    font-size: 36px;
+    line-height: 1;
+    color: #352a28;
+}
+
+.indicador p {
+    margin: 0;
+    color: #99908d;
+    font-size: 12px;
+}
+
+/* Mensagens */
+
+.mensagem {
+    padding: 25px;
+    text-align: center;
+    color: #817573;
+}
+
+.erro {
+    color: #c62828;
+}
+
+/* Responsividade */
+
+@media (max-width: 600px) {
+    .dashboard {
+        padding: 25px 16px;
+    }
+
+    .dashboard-header {
+        margin-bottom: 25px;
+    }
+
+    .indicadores {
+        gap: 12px;
+    }
+
+    .indicador {
+        padding: 18px;
+    }
+}
 </style>
