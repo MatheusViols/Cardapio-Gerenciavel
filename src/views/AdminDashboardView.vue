@@ -89,6 +89,11 @@ async function excluirProduto(produto) {
 	carregarDados()
 }
 
+function aoSalvarPromocao() {
+	fecharFormPromocao()
+	carregarDados()
+}
+
 </script>
 
 <template>
@@ -183,6 +188,7 @@ async function excluirProduto(produto) {
 						:key="promocaoEmEdicao?.id ?? 'nova'"
 						:promocao="promocaoEmEdicao ?? undefined"
 						@cancelar="fecharFormPromocao"
+						@salvo="aoSalvarPromocao"
 						/>
 				<PromotionList :promocoes="promocoes" @editar="abrirFormPromocao" />
 			</div>

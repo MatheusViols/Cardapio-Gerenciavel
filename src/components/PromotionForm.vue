@@ -5,7 +5,7 @@
 	// Sem promoção = criação; com promoção = edição
 	const props = defineProps({ promocao: Object })
 
-	const emit = defineEmits(['cancelar'])
+	const emit = defineEmits(['cancelar', 'salvo'])
 
 	const imagemAtual = props.promocao?.imagem
 		? supabase.storage.from('images').getPublicUrl(props.promocao.imagem).data.publicUrl
@@ -18,6 +18,61 @@
 	const ativa = ref(props.promocao?.ativa ?? true)
 	const previa = ref(imagemAtual)
 
+	const arquivoImagem = ref(null)
+	const salvando = ref(false)
+	const erro = ref('')
+
+	async function salvarPromocao() {
+		// Evita duplicar a promoção: a edição ainda não grava
+		if (props.promocao) {
+			erro.value = 'A edição ainda não está ligada ao banco.'
+			return
+		}
+		if (!arquivoImagem.value) {
+			erro.value = 'Escolha uma foto para a promoção.'
+			return
+		}
+		if (dataFim.value < dataInicio.value) {
+			erro.value = 'A data de fim não pode ser anterior à de início.'
+			return
+		}
+
+		salvando.value = true
+		erro.value = ''
+
+		const bucket = supabase.storage.from('images')
+		let caminho = null
+
+		try {
+			const arquivo = arquivoImagem.value
+			const extensao = arquivo.name.split('.').pop().toLowerCase()
+			const destino = `promocoes/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extensao}`
+
+			const envio = await bucket.upload(destino, arquivo)
+			if (envio.error) throw envio.error
+			caminho = destino
+
+			const { error } = await supabase.from('promocoes').insert({
+				nome: nome.value,
+				data_inicio: dataInicio.value,
+				data_fim: dataFim.value,
+				preco_promocional: preco.value,
+				ativa: ativa.value,
+				imagem: caminho,
+			})
+			if (error) throw error
+
+			emit('salvo')
+		} catch (falha) {
+			// Não deixa a imagem órfã no bucket
+			if (caminho) await bucket.remove([caminho])
+			console.error('Erro ao criar promoção:', falha)
+			erro.value = 'Não foi possível criar a promoção. Tente novamente.'
+		} finally {
+			salvando.value = false
+		}
+	}
+
 	function liberarPrevia() {
 		if (previa.value) URL.revokeObjectURL(previa.value)
 	}
@@ -25,6 +80,7 @@
 	function escolherImagem(evento) {
 		liberarPrevia()
 		const arquivo = evento.target.files[0]
+		arquivoImagem.value = arquivo ?? null
 		previa.value = arquivo ? URL.createObjectURL(arquivo) : imagemAtual
 	}
 
@@ -35,8 +91,9 @@
 	<section class="painel">
 		<h2>{{ promocao ? 'Editar promoção' : 'Nova promoção' }}</h2>
 
-		<!-- Apenas visual: o envio ainda não salva nada -->
-		<form @submit.prevent>
+		<p v-if="erro" class="erro" role="alert">{{ erro }}</p>
+
+		<form @submit.prevent="salvarPromocao">
 			<label class="foto">
 				<img v-if="previa" :src="previa" alt="Prévia da imagem da promoção" />
 				<span v-else>Escolher foto da promoção</span>
@@ -70,8 +127,10 @@
 				</label>
 
 				<div class="acoes">
-					<button type="button" class="secundario" @click="emit('cancelar')">Cancelar</button>
-					<button type="submit" class="primario">{{ promocao ? 'Salvar alterações' : 'Criar promoção' }}</button>
+					<button type="button" class="secundario" :disabled="salvando" @click="emit('cancelar')">Cancelar</button>
+					<button type="submit" class="primario" :disabled="salvando">
+						{{ salvando ? 'Salvando...' : promocao ? 'Salvar alterações' : 'Criar promoção' }}
+					</button>
 				</div>
 			</div>
 		</form>
@@ -185,5 +244,14 @@ button {
 .secundario {
 	background: #fff;
 	color: #8b2635;
+}
+button:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}
+
+.erro {
+	color: #c62828;
+	font-weight: bold;
 }
 </style>
