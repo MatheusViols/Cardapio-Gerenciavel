@@ -21,13 +21,10 @@
 	const salvando = ref(false)
 	const erro = ref('')
 
-	async function criarProduto() {
-		// Evita duplicar o produto: a edição ainda não grava
-		if (props.produto) {
-			erro.value = 'A edição ainda não está ligada ao banco.'
-			return
-		}
-		if (!arquivoImagem.value) {
+	async function salvarProduto() {
+		const edicao = Boolean(props.produto)
+
+		if (!edicao && !arquivoImagem.value) {
 			erro.value = 'Escolha uma foto para o produto.'
 			return
 		}
@@ -35,33 +32,51 @@
 		salvando.value = true
 		erro.value = ''
 
+		const bucket = supabase.storage.from('images')
+		let novoCaminho = null
+
 		try {
 			const arquivo = arquivoImagem.value
-			const extensao = arquivo.name.split('.').pop().toLowerCase()
-			const caminho = `produtos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extensao}`
-			const bucket = supabase.storage.from('images')
 
-			const envio = await bucket.upload(caminho, arquivo)
-			if (envio.error) throw envio.error
+			// Na edição, só envia se uma foto nova foi escolhida
+			if (arquivo) {
+				const extensao = arquivo.name.split('.').pop().toLowerCase()
+				const caminho = `produtos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extensao}`
 
-			const { error } = await supabase.from('produtos').insert({
+				const envio = await bucket.upload(caminho, arquivo)
+				if (envio.error) throw envio.error
+				novoCaminho = caminho
+			}
+
+			const dados = {
 				nome: nome.value,
 				descricao: descricao.value,
 				preco: preco.value,
 				disponivel: disponivel.value,
-				imagem: caminho,
-			})
+			}
+			if (novoCaminho) dados.imagem = novoCaminho
 
-			if (error) {
-				// Não deixa a imagem órfã no bucket
-				await bucket.remove([caminho])
-				throw error
+			const tabela = supabase.from('produtos')
+			const consulta = edicao
+				? tabela.update(dados).eq('id', props.produto.id)
+				: tabela.insert(dados)
+
+			// .single() gera erro se o RLS bloquear e nenhuma linha mudar
+			const { error } = await consulta.select().single()
+			if (error) throw error
+
+			// Apaga a foto antiga só depois de salvar a nova
+			if (edicao && novoCaminho && props.produto.imagem) {
+				const remocao = await bucket.remove([props.produto.imagem])
+				if (remocao.error) console.warn('Foto antiga não removida:', remocao.error)
 			}
 
 			emit('salvo')
 		} catch (falha) {
-			console.error('Erro ao criar produto:', falha)
-			erro.value = 'Não foi possível criar o produto. Tente novamente.'
+			// Não deixa a imagem nova órfã no bucket
+			if (novoCaminho) await bucket.remove([novoCaminho])
+			console.error('Erro ao salvar produto:', falha)
+			erro.value = 'Não foi possível salvar o produto. Tente novamente.'
 		} finally {
 			salvando.value = false
 		}
@@ -87,7 +102,7 @@
 
 		<p v-if="erro" class="erro" role="alert">{{ erro }}</p>
 
-		<form @submit.prevent="criarProduto">
+		<form @submit.prevent="salvarProduto">
 			<label class="foto">
 				<img v-if="previa" :src="previa" alt="Prévia da imagem do produto" />
 				<span v-else>Escolher foto do produto</span>
