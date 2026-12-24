@@ -23,12 +23,9 @@
 	const erro = ref('')
 
 	async function salvarPromocao() {
-		// Evita duplicar a promoção: a edição ainda não grava
-		if (props.promocao) {
-			erro.value = 'A edição ainda não está ligada ao banco.'
-			return
-		}
-		if (!arquivoImagem.value) {
+		const edicao = Boolean(props.promocao)
+
+		if (!edicao && !arquivoImagem.value) {
 			erro.value = 'Escolha uma foto para a promoção.'
 			return
 		}
@@ -45,29 +42,47 @@
 
 		try {
 			const arquivo = arquivoImagem.value
-			const extensao = arquivo.name.split('.').pop().toLowerCase()
-			const destino = `promocoes/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extensao}`
 
-			const envio = await bucket.upload(destino, arquivo)
-			if (envio.error) throw envio.error
-			caminho = destino
+			// Na edição, só envia se uma foto nova foi escolhida
+			if (arquivo) {
+				const extensao = arquivo.name.split('.').pop().toLowerCase()
+				const destino = `promocoes/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extensao}`
 
-			const { error } = await supabase.from('promocoes').insert({
+				const envio = await bucket.upload(destino, arquivo)
+				if (envio.error) throw envio.error
+				caminho = destino
+			}
+
+			const dados = {
 				nome: nome.value,
 				data_inicio: dataInicio.value,
 				data_fim: dataFim.value,
 				preco_promocional: preco.value,
 				ativa: ativa.value,
-				imagem: caminho,
-			})
+			}
+			if (caminho) dados.imagem = caminho
+
+			const tabela = supabase.from('promocoes')
+			const consulta = edicao
+				? tabela.update(dados).eq('id', props.promocao.id)
+				: tabela.insert(dados)
+
+			// .single() gera erro se o RLS bloquear e nenhuma linha mudar
+			const { error } = await consulta.select().single()
 			if (error) throw error
+
+			// Apaga a foto antiga só depois de salvar a nova
+			if (edicao && caminho && props.promocao.imagem) {
+				const remocao = await bucket.remove([props.promocao.imagem])
+				if (remocao.error) console.warn('Foto antiga não removida:', remocao.error)
+			}
 
 			emit('salvo')
 		} catch (falha) {
 			// Não deixa a imagem órfã no bucket
 			if (caminho) await bucket.remove([caminho])
-			console.error('Erro ao criar promoção:', falha)
-			erro.value = 'Não foi possível criar a promoção. Tente novamente.'
+			console.error('Erro ao salvar promoção:', falha)
+			erro.value = 'Não foi possível salvar a promoção. Tente novamente.'
 		} finally {
 			salvando.value = false
 		}
