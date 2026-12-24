@@ -34,7 +34,7 @@ export function useDashboard() {
 
 					supabase
 					.from('promocoes')
-					.select('id, ativa, data_inicio, data_fim')
+					.select('*')
 				])
 
 			if (resultadoProdutos.error) {

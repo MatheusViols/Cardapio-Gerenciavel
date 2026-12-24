@@ -1,8 +1,12 @@
 <script setup>
 	import { ref } from 'vue'
 	import { useDashboard } from '../composables/useDashboard.js'
+
 	import ProductForm from '../components/ProductForm.vue'
 	import ProductList from '../components/ProductList.vue'
+
+	import PromotionForm from '../components/PromotionForm.vue'
+	import PromotionList from '../components/PromotionList.vue'
 
 	const {
 		produtos,
@@ -31,6 +35,22 @@
 	function fecharForm() {
 		produtoEmEdicao.value = null
 		mostrarFormProduto.value = false
+	}
+
+
+	const mostrarFormPromocao = ref(false)
+	const promocaoEmEdicao = ref(null)
+	const areaPromocoes = ref(null)
+
+	function abrirFormPromocao(promocao = null) {
+		promocaoEmEdicao.value = promocao
+		mostrarFormPromocao.value = true
+		areaPromocoes.value.scrollIntoView({ behavior: 'smooth' })
+	}
+
+	function fecharFormPromocao() {
+		promocaoEmEdicao.value = null
+		mostrarFormPromocao.value = false
 	}
 </script>
 
@@ -110,6 +130,19 @@
 			</article>
 		</section>
 		<ProductList v-if="!carregando && !erro" :produtos="produtos" @editar="abrirEdicao" />
+
+		<div v-if="!carregando && !erro" ref="areaPromocoes" class="area-promocoes">
+			<button v-if="!mostrarFormPromocao" class="novo-produto" @click="abrirFormPromocao()">
+				Nova promoção
+			</button>
+			<PromotionForm
+					v-else
+					:key="promocaoEmEdicao?.id ?? 'nova'"
+					:promocao="promocaoEmEdicao ?? undefined"
+					@cancelar="fecharFormPromocao"
+					/>
+			<PromotionList :promocoes="promocoes" @editar="abrirFormPromocao" />
+		</div>
 	</main>
 </template>
 
