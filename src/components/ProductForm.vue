@@ -5,7 +5,7 @@
 	// Sem produto = criação; com produto = edição
 	const props = defineProps({ produto: Object })
 
-	const emit = defineEmits(['cancelar'])
+	const emit = defineEmits(['cancelar', 'salvo'])
 
 	const imagemAtual = props.produto?.imagem
 		? supabase.storage.from('images').getPublicUrl(props.produto.imagem).data.publicUrl
@@ -17,6 +17,56 @@
 	const disponivel = ref(props.produto?.disponivel ?? true)
 	const previa = ref(imagemAtual)
 
+	const arquivoImagem = ref(null)
+	const salvando = ref(false)
+	const erro = ref('')
+
+	async function criarProduto() {
+		// Evita duplicar o produto: a edição ainda não grava
+		if (props.produto) {
+			erro.value = 'A edição ainda não está ligada ao banco.'
+			return
+		}
+		if (!arquivoImagem.value) {
+			erro.value = 'Escolha uma foto para o produto.'
+			return
+		}
+
+		salvando.value = true
+		erro.value = ''
+
+		try {
+			const arquivo = arquivoImagem.value
+			const extensao = arquivo.name.split('.').pop().toLowerCase()
+			const caminho = `produtos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extensao}`
+			const bucket = supabase.storage.from('images')
+
+			const envio = await bucket.upload(caminho, arquivo)
+			if (envio.error) throw envio.error
+
+			const { error } = await supabase.from('produtos').insert({
+				nome: nome.value,
+				descricao: descricao.value,
+				preco: preco.value,
+				disponivel: disponivel.value,
+				imagem: caminho,
+			})
+
+			if (error) {
+				// Não deixa a imagem órfã no bucket
+				await bucket.remove([caminho])
+				throw error
+			}
+
+			emit('salvo')
+		} catch (falha) {
+			console.error('Erro ao criar produto:', falha)
+			erro.value = 'Não foi possível criar o produto. Tente novamente.'
+		} finally {
+			salvando.value = false
+		}
+	}
+
 	function liberarPrevia() {
 		if (previa.value) URL.revokeObjectURL(previa.value)
 	}
@@ -24,6 +74,7 @@
 	function escolherImagem(evento) {
 		liberarPrevia()
 		const arquivo = evento.target.files[0]
+		arquivoImagem.value = arquivo ?? null
 		previa.value = arquivo ? URL.createObjectURL(arquivo) : imagemAtual
 	}
 
@@ -34,8 +85,9 @@
 	<section class="painel">
 		<h2>{{ produto ? 'Editar produto' : 'Novo produto' }}</h2>
 
-		<!-- Apenas visual: o envio ainda não salva nada -->
-		<form @submit.prevent>
+		<p v-if="erro" class="erro" role="alert">{{ erro }}</p>
+
+		<form @submit.prevent="criarProduto">
 			<label class="foto">
 				<img v-if="previa" :src="previa" alt="Prévia da imagem do produto" />
 				<span v-else>Escolher foto do produto</span>
@@ -64,8 +116,10 @@
 				</label>
 
 				<div class="acoes">
-					<button type="button" class="secundario" @click="emit('cancelar')">Cancelar</button>
-					<button type="submit" class="primario">{{ produto ? 'Salvar alterações' : 'Criar produto' }}</button>
+					<button type="button" class="secundario" :disabled="salvando" @click="emit('cancelar')">Cancelar</button>
+					<button type="submit" class="primario" :disabled="salvando">
+						{{ salvando ? 'Salvando...' : produto ? 'Salvar alterações' : 'Criar produto' }}
+					</button>
 				</div>
 			</div>
 		</form>
@@ -184,5 +238,14 @@ button {
 .secundario {
 	background: #fff;
 	color: #8b2635;
+}
+button:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}
+
+.erro {
+	color: #c62828;
+	font-weight: bold;
 }
 </style>

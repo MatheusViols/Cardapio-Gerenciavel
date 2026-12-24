@@ -1,5 +1,5 @@
 <script setup>
-	import { ref } from 'vue'
+	import { ref, onMounted } from 'vue'
 	import { useDashboard } from '../composables/useDashboard.js'
 
 	import ProductForm from '../components/ProductForm.vue'
@@ -52,98 +52,105 @@
 		promocaoEmEdicao.value = null
 		mostrarFormPromocao.value = false
 	}
+
+	function aoSalvarProduto() {
+		fecharForm()
+		carregarDados()
+	}
+
 </script>
 
 <template>
-	<main class="dashboard">
+		<main class="dashboard">
 
-		<!-- Cabeçalho -->
-		<header class="dashboard-header">
-			<div>
-				<span class="subtitulo">PAINEL ADMINISTRATIVO</span>
-				<h1>Visão geral</h1>
-				<p>Acompanhe o estado atual do seu cardápio.</p>
-			</div>
-		</header>
-
-		<button v-if="!mostrarFormProduto" class="novo-produto" @click="mostrarFormProduto = true">
-			Novo produto
-		</button>
-		<ProductForm
-				v-else
-				:key="produtoEmEdicao?.id ?? 'novo'"
-				:produto="produtoEmEdicao ?? undefined"
-				@cancelar="fecharForm"
-				/>
-
-		<!-- Carregamento -->
-		<p v-if="carregando" class="mensagem">
-		Carregando indicadores...
-		</p>
-
-		<!-- Erro -->
-		<p v-else-if="erro" class="mensagem erro">
-		{{ erro }}
-		</p>
-
-		<!-- Indicadores -->
-		<section v-else class="indicadores">
-
-			<article class="indicador">
-				<div class="indicador-topo">
-					<span>Produtos cadastrados</span>
-					<div class="icone">P</div>
+			<!-- Cabeçalho -->
+			<header class="dashboard-header">
+				<div>
+					<span class="subtitulo">PAINEL ADMINISTRATIVO</span>
+					<h1>Visão geral</h1>
+					<p>Acompanhe o estado atual do seu cardápio.</p>
 				</div>
+			</header>
 
-				<strong>{{ totalProdutos }}</strong>
-				<p>Total de produtos no cardápio</p>
-			</article>
-
-			<article class="indicador">
-				<div class="indicador-topo">
-					<span>Promoções ativas</span>
-					<div class="icone">%</div>
-				</div>
-
-				<strong>{{ promocoesAtivas }}</strong>
-				<p>Promoções disponíveis atualmente</p>
-			</article>
-
-			<article class="indicador">
-				<div class="indicador-topo">
-					<span>Produtos indisponíveis</span>
-					<div class="icone">!</div>
-				</div>
-
-				<strong>{{ produtosIndisponiveis }}</strong>
-				<p>Produtos fora de disponibilidade</p>
-			</article>
-
-			<article class="indicador">
-				<div class="indicador-topo">
-					<span>Encerrando hoje</span>
-					<div class="icone">⏱</div>
-				</div>
-
-				<strong>{{ promocoesEncerrandoHoje }}</strong>
-				<p>Promoções que terminam hoje</p>
-			</article>
-		</section>
-		<ProductList v-if="!carregando && !erro" :produtos="produtos" @editar="abrirEdicao" />
-
-		<div v-if="!carregando && !erro" ref="areaPromocoes" class="area-promocoes">
-			<button v-if="!mostrarFormPromocao" class="novo-produto" @click="abrirFormPromocao()">
-				Nova promoção
+			<button v-if="!mostrarFormProduto" class="novo-produto" @click="mostrarFormProduto = true">
+				Novo produto
 			</button>
-			<PromotionForm
+			<ProductForm
 					v-else
-					:key="promocaoEmEdicao?.id ?? 'nova'"
-					:promocao="promocaoEmEdicao ?? undefined"
-					@cancelar="fecharFormPromocao"
+					:key="produtoEmEdicao?.id ?? 'novo'"
+					:produto="produtoEmEdicao ?? undefined"
+					@cancelar="fecharForm"
+					@salvo="aoSalvarProduto"
 					/>
-			<PromotionList :promocoes="promocoes" @editar="abrirFormPromocao" />
-		</div>
-	</main>
+
+			<!-- Carregamento -->
+			<p v-if="carregando" class="mensagem">
+			Carregando indicadores...
+			</p>
+
+			<!-- Erro -->
+			<p v-else-if="erro" class="mensagem erro">
+			{{ erro }}
+			</p>
+
+			<!-- Indicadores -->
+			<section v-else class="indicadores">
+
+				<article class="indicador">
+					<div class="indicador-topo">
+						<span>Produtos cadastrados</span>
+						<div class="icone">P</div>
+					</div>
+
+					<strong>{{ totalProdutos }}</strong>
+					<p>Total de produtos no cardápio</p>
+				</article>
+
+				<article class="indicador">
+					<div class="indicador-topo">
+						<span>Promoções ativas</span>
+						<div class="icone">%</div>
+					</div>
+
+					<strong>{{ promocoesAtivas }}</strong>
+					<p>Promoções disponíveis atualmente</p>
+				</article>
+
+				<article class="indicador">
+					<div class="indicador-topo">
+						<span>Produtos indisponíveis</span>
+						<div class="icone">!</div>
+					</div>
+
+					<strong>{{ produtosIndisponiveis }}</strong>
+					<p>Produtos fora de disponibilidade</p>
+				</article>
+
+				<article class="indicador">
+					<div class="indicador-topo">
+						<span>Encerrando hoje</span>
+						<div class="icone">⏱</div>
+					</div>
+
+					<strong>{{ promocoesEncerrandoHoje }}</strong>
+					<p>Promoções que terminam hoje</p>
+				</article>
+			</section>
+			<ProductList v-if="!carregando && !erro" :produtos="produtos" @editar="abrirEdicao" />
+
+			<div v-if="!carregando && !erro" ref="areaPromocoes" class="area-promocoes">
+				<button v-if="!mostrarFormPromocao" class="novo-produto" @click="abrirFormPromocao()">
+					Nova promoção
+				</button>
+				<PromotionForm
+						v-else
+						:key="promocaoEmEdicao?.id ?? 'nova'"
+						:promocao="promocaoEmEdicao ?? undefined"
+						@cancelar="fecharFormPromocao"
+						/>
+				<PromotionList :promocoes="promocoes" @editar="abrirFormPromocao" />
+			</div>
+		</main>
 </template>
 
 <style scoped>
