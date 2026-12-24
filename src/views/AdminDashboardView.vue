@@ -94,6 +94,28 @@ function aoSalvarPromocao() {
 	carregarDados()
 }
 
+const erroExclusaoPromocao = ref('')
+
+async function excluirPromocao(promocao) {
+	erroExclusaoPromocao.value = ''
+
+	// Não apaga: apenas desativa a promoção
+	const { error } = await supabase
+		.from('promocoes')
+		.update({ ativa: false })
+		.eq('id', promocao.id)
+		.select()
+		.single()
+
+	if (error) {
+		console.error('Erro ao desativar promoção:', error)
+		erroExclusaoPromocao.value = `Não foi possível desativar "${promocao.nome}".`
+		return
+	}
+
+	if (promocaoEmEdicao.value?.id === promocao.id) fecharFormPromocao()
+	carregarDados()
+}
 </script>
 
 <template>
@@ -190,7 +212,12 @@ function aoSalvarPromocao() {
 						@cancelar="fecharFormPromocao"
 						@salvo="aoSalvarPromocao"
 						/>
-				<PromotionList :promocoes="promocoes" @editar="abrirFormPromocao" />
+				<p v-if="erroExclusaoPromocao" class="mensagem erro" role="alert">{{ erroExclusaoPromocao }}</p>
+				<PromotionList
+						:promocoes="promocoes"
+						@editar="abrirFormPromocao"
+						@excluir="excluirPromocao"
+						/>
 			</div>
 		</main>
 </template>
