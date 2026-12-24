@@ -30,7 +30,7 @@ export function useDashboard() {
 				await Promise.all([
 					supabase
 					.from('produtos')
-					.select('id, disponivel'),
+					.select('*'),
 
 					supabase
 					.from('promocoes')
