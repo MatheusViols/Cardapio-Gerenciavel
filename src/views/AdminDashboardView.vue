@@ -7,6 +7,8 @@
 
 	import PromotionForm from '../components/PromotionForm.vue'
 	import PromotionList from '../components/PromotionList.vue'
+	
+	import supabase from '../services/supabase.js'
 
 	const {
 		produtos,
@@ -57,6 +59,35 @@
 		fecharForm()
 		carregarDados()
 	}
+
+	const erroExclusao = ref('')
+
+async function excluirProduto(produto) {
+	erroExclusao.value = ''
+
+	// .single() gera erro se o RLS impedir a exclusão
+	const { error } = await supabase
+		.from('produtos')
+		.delete()
+		.eq('id', produto.id)
+		.select()
+		.single()
+
+	if (error) {
+		console.error('Erro ao excluir produto:', error)
+		erroExclusao.value = `Não foi possível excluir "${produto.nome}".`
+		return
+	}
+
+	// A imagem só é apagada depois que o produto saiu da tabela
+	if (produto.imagem) {
+		const remocao = await supabase.storage.from('images').remove([produto.imagem])
+		if (remocao.error) console.warn('Imagem não removida:', remocao.error)
+	}
+
+	if (produtoEmEdicao.value?.id === produto.id) fecharForm()
+	carregarDados()
+}
 
 </script>
 
@@ -136,8 +167,13 @@
 					<p>Promoções que terminam hoje</p>
 				</article>
 			</section>
-			<ProductList v-if="!carregando && !erro" :produtos="produtos" @editar="abrirEdicao" />
-
+			<p v-if="erroExclusao" class="mensagem erro" role="alert">{{ erroExclusao }}</p>
+			<ProductList
+					v-if="!carregando && !erro"
+					:produtos="produtos"
+					@editar="abrirEdicao"
+					@excluir="excluirProduto"
+					/>
 			<div v-if="!carregando && !erro" ref="areaPromocoes" class="area-promocoes">
 				<button v-if="!mostrarFormPromocao" class="novo-produto" @click="abrirFormPromocao()">
 					Nova promoção
