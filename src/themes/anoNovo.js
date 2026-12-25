@@ -1,6 +1,6 @@
 // src/themes/anoNovo.js
 // Para usar a imagem: coloque o arquivo em src/assets/temas/ e descomente
-// import imagem from '../assets/temas/ano-novo.jpg'
+import imagem from '../assets/temas/ano-novo.webp'
 
 export default {
   id: 'ano-novo',
@@ -10,7 +10,7 @@ export default {
     chamada: 'Edição especial de Ano Novo',
     titulo: 'Feliz Ano Novo!',
     subtitulo: 'Comece o ano com muito doce. Encomendas abertas para a virada.',
-    imagem: null, // troque por: imagem
+    imagem: imagem, // troque por: imagem
     botao: 'Explorar cardápio',
   },
   secao: { chamada: 'Especial de Ano Novo', titulo: 'Nosso cardápio' },
