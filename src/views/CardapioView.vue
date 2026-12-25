@@ -3,6 +3,12 @@ import { ref, computed, onMounted } from 'vue'
 import supabase from '../services/supabase.js'
 import ProductCard from '../components/ProductCard.vue'
 import PromotionCard from '../components/PromotionCard.vue'
+import AppHeader from '../components/AppHeader.vue'
+import HeroBanner from '../components/HeroBanner.vue'
+import SectionTitle from '../components/SectionTitle.vue'
+import ProductGrid from '../components/ProductGrid.vue'
+import AppFooter from '../components/AppFooter.vue'
+import tema from '../themes/default.js'
 
 const produtos = ref([])
 const promocoes = ref([])
@@ -32,30 +38,27 @@ onMounted(() => {
 </script>
 
 <template>
+  <AppHeader />
   <main>
+    <HeroBanner v-bind="tema.hero" />
+
     <section id="produtos" class="secao">
-      <h2>Nosso cardápio</h2>
-      <div class="grade">
+      <SectionTitle v-bind="tema.secao" />
+      <ProductGrid>
         <ProductCard v-for="produto in produtos" :key="produto.id" v-bind="produto" />
-      </div>
+      </ProductGrid>
     </section>
 
     <section v-if="promocoesVigentes.length" id="promocoes" class="secao">
-      <h2>Promoções</h2>
-      <div class="grade">
+      <SectionTitle titulo="Promoções" />
+      <ProductGrid>
         <PromotionCard v-for="promocao in promocoesVigentes" :key="promocao.id" v-bind="promocao" />
-      </div>
+      </ProductGrid>
     </section>
   </main>
+  <AppFooter :frase="tema.rodape" />
 </template>
 
 <style scoped>
 .secao { max-width: var(--largura-max); margin: 0 auto; padding: 40px 20px; }
-.secao h2 { text-align: center; font-size: clamp(1.5rem, 4vw, 2rem); }
-.grade {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 260px));
-  justify-content: center;
-  gap: 18px;
-}
 </style>
