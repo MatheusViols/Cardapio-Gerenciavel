@@ -39,6 +39,9 @@ jobs:
 
       - name: Gerar build
         run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Configurar Github Pages
         uses: actions/configure-pages@v5
