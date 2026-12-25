@@ -8,8 +8,10 @@ import HeroBanner from '../components/HeroBanner.vue'
 import SectionTitle from '../components/SectionTitle.vue'
 import ProductGrid from '../components/ProductGrid.vue'
 import AppFooter from '../components/AppFooter.vue'
-import tema from '../themes/default.js'
+import CountdownTimer from '../components/CountdownTimer.vue'
+import { useTheme } from '../composables/useTheme.js'
 
+const { tema, countdown } = useTheme()
 const produtos = ref([])
 const promocoes = ref([])
 
@@ -40,7 +42,9 @@ onMounted(() => {
 <template>
   <AppHeader />
   <main>
-    <HeroBanner v-bind="tema.hero" />
+    <HeroBanner v-bind="tema.hero">
+      <CountdownTimer v-if="countdown" v-bind="countdown" />
+    </HeroBanner>
 
     <section id="produtos" class="secao">
       <SectionTitle v-bind="tema.secao" />
