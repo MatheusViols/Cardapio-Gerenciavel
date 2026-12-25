@@ -1,0 +1,16 @@
+/* src/assets/card.css - base dos dois cards */
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+}
+.card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.corpo { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 12px; }
+.corpo h3 { margin: 0; font-family: var(--fonte-texto); font-size: 1rem; overflow-wrap: anywhere; }
+.corpo p { margin: 0; }
+.detalhe { font-size: .85rem; color: var(--cor-texto-suave); overflow-wrap: anywhere; }
+.preco { margin-top: auto !important; padding-top: 8px; font-weight: 700; }

@@ -1,95 +1,61 @@
 <script setup>
-	import supabase from '../services/supabase.js'
-	import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import supabase from '../services/supabase.js'
+import ProductCard from '../components/ProductCard.vue'
+import PromotionCard from '../components/PromotionCard.vue'
 
-	import ProductCard from '../components/ProductCard.vue'
-	import PromotionCard from '../components/PromotionCard.vue'
+const produtos = ref([])
+const promocoes = ref([])
 
-	const produtos = ref([])
-	const promocoes = ref([])
+const paraData = (valor, hora) => new Date(valor.length === 10 ? `${valor}T${hora}` : valor)
 
-	async function buscarProdutos () {
-		const { data, error } = await supabase.from('produtos').select('*')
-		if (error) {
-			console.error("Erro: ", error.message)
-		} else {
-			data.forEach((produto) => { console.log(produto) })
-			produtos.value = data
-		}
-	}
+const promocoesVigentes = computed(() => {
+  const agora = new Date()
+  return promocoes.value.filter(
+    (p) =>
+      p.ativa &&
+      paraData(p.data_inicio, '00:00:00') <= agora &&
+      paraData(p.data_fim, '23:59:59') >= agora,
+  )
+})
 
-	async function buscarPromocoes () {
-		const { data, error } = await supabase.from('promocoes').select('*')
-		if (error) {
-			console.error("Erro: ", error.message)
-		} else {
-			data.forEach((promocao) => { console.log(promocao) })
-			promocoes.value = data
-		}
-	}
+async function buscar(tabela, destino) {
+  const { data, error } = await supabase.from(tabela).select('*')
+  if (error) console.error(`Erro ao buscar ${tabela}:`, error.message)
+  else destino.value = data
+}
 
-	onMounted(() => { 
-	buscarProdutos()
-	buscarPromocoes()
-	})
-
-
+onMounted(() => {
+  buscar('produtos', produtos)
+  buscar('promocoes', promocoes)
+})
 </script>
 
 <template>
-	<main>
-		<section class="hero">
-			<div>
-				<h1>Produtos</h1> 
-			</div>
-		</section>
-		<section id="produtos">
-			<div class="box">
-				<ProductCard v-for='produto in produtos' :key="produto.id" v-bind="produto" />
-			</div>
-		</section>
+  <main>
+    <section id="produtos" class="secao">
+      <h2>Nosso cardápio</h2>
+      <div class="grade">
+        <ProductCard v-for="produto in produtos" :key="produto.id" v-bind="produto" />
+      </div>
+    </section>
 
-		<section class="hero">
-			<div>
-				<h1>Promoções</h1> 
-			</div>
-		</section>
-		<section id="promocoes">
-			<div class="box">
-				<PromotionCard v-for='promocao in promocoes' :key="promocao.id" v-bind="promocao" />
-			</div>
-		</section>
-	</main>
+    <section v-if="promocoesVigentes.length" id="promocoes" class="secao">
+      <h2>Promoções</h2>
+      <div class="grade">
+        <PromotionCard v-for="promocao in promocoesVigentes" :key="promocao.id" v-bind="promocao" />
+      </div>
+    </section>
+  </main>
 </template>
 
 <style scoped>
-.hero {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-direction: column;
-    text-align: center;
-    padding: 60px 20px;
-}
-
-.hero h1 {
-    font-size: clamp(2rem, 5vw, 3.5rem);
-    margin-bottom: 10px;
-}
-
-.box {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 300px));
-	gap: 35px;
-	justify-content: center;
-    padding: 20px;
-    max-width: 1200px;
-    margin: 0 auto;
-}
-
-.box > p {
-    grid-column: 1 / -1;
-    text-align: center;
-    padding: 30px;
+.secao { max-width: var(--largura-max); margin: 0 auto; padding: 40px 20px; }
+.secao h2 { text-align: center; font-size: clamp(1.5rem, 4vw, 2rem); }
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 260px));
+  justify-content: center;
+  gap: 18px;
 }
 </style>
